@@ -1,0 +1,499 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mexican Train Scorekeeper</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><defs><linearGradient id='g' x1='0%25' y1='0%25' x2='100%25' y2='100%25'><stop offset='0%25' stop-color='%23ff6b6b'/><stop offset='50%25' stop-color='%23ffe66d'/><stop offset='100%25' stop-color='%234ecdc4'/></linearGradient></defs><!-- body --><rect x='8' y='38' width='68' height='32' rx='8' fill='url(%23g)'/><rect x='6' y='44' width='72' height='20' rx='6' fill='url(%23g)'/><!-- cab --><rect x='58' y='26' width='22' height='24' rx='5' fill='%23a855f7'/><!-- window --><rect x='63' y='30' width='12' height='10' rx='3' fill='%2348dbfb' opacity='.9'/><!-- chimney --><rect x='18' y='28' width='8' height='14' rx='3' fill='%23ff9f43'/><!-- smoke --><circle cx='18' cy='24' r='4' fill='%23ffffff' opacity='.5'/><circle cx='23' cy='20' r='3' fill='%23ffffff' opacity='.35'/><circle cx='27' cy='16' r='2' fill='%23ffffff' opacity='.2'/><!-- wheels --><circle cx='24' cy='70' r='10' fill='%23302b63' stroke='%23ff6b6b' stroke-width='3'/><circle cx='24' cy='70' r='4' fill='%23ff6b6b'/><circle cx='50' cy='70' r='10' fill='%23302b63' stroke='%23ffe66d' stroke-width='3'/><circle cx='50' cy='70' r='4' fill='%23ffe66d'/><circle cx='72' cy='70' r='8' fill='%23302b63' stroke='%234ecdc4' stroke-width='3'/><circle cx='72' cy='70' r='3' fill='%234ecdc4'/><!-- connector --><rect x='76' y='50' width='16' height='5' rx='2' fill='%23ff9f43'/><rect x='88' y='46' width='5' height='13' rx='2' fill='%23ffe66d'/></svg>">
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      min-height: 100vh;
+      background: linear-gradient(160deg, #0f0c29, #302b63, #24243e);
+      font-family: 'Trebuchet MS', 'Segoe UI', sans-serif;
+      color: #fff;
+    }
+    .blob-wrap { position: fixed; inset: 0; overflow: hidden; pointer-events: none; z-index: 0; }
+    .blob { position: absolute; border-radius: 50%; }
+    .b1 { width:300px;height:300px;background:radial-gradient(circle,rgba(255,107,107,.18),transparent 70%);top:-60px;left:-60px; }
+    .b2 { width:250px;height:250px;background:radial-gradient(circle,rgba(78,205,196,.18),transparent 70%);top:30%;right:-40px; }
+    .b3 { width:200px;height:200px;background:radial-gradient(circle,rgba(168,85,247,.2),transparent 70%);bottom:10%;left:20%; }
+    .b4 { width:180px;height:180px;background:radial-gradient(circle,rgba(255,230,109,.15),transparent 70%);bottom:20%;right:10%; }
+    #app { position: relative; z-index: 1; }
+    header {
+      text-align: center;
+      padding: 28px 20px 20px;
+      background: rgba(255,255,255,.04);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid rgba(255,255,255,.1);
+    }
+    header .icon { font-size: 40px; margin-bottom: 4px; }
+    header h1 {
+      font-size: clamp(24px,6vw,40px);
+      font-weight: 900;
+      background: linear-gradient(90deg,#ff6b6b,#ffe66d,#4ecdc4,#a855f7);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      letter-spacing: 2px;
+    }
+    header p { color: rgba(255,255,255,.5); font-size:12px; letter-spacing:3px; text-transform:uppercase; margin-top:4px; }
+    .container { max-width: 680px; margin: 0 auto; padding: 20px 16px; }
+    .card {
+      background: rgba(255,255,255,.06);
+      border: 1px solid rgba(255,255,255,.12);
+      border-radius: 16px;
+      padding: 24px;
+      margin-bottom: 16px;
+      backdrop-filter: blur(8px);
+    }
+    .card-label {
+      text-align: center;
+      color: rgba(255,255,255,.7);
+      font-size: 13px;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      margin-bottom: 16px;
+    }
+    .player-count-btns { display:flex; justify-content:center; gap:10px; flex-wrap:wrap; }
+    .pc-btn {
+      width:48px; height:48px; border-radius:12px; border:2px solid rgba(255,255,255,.15);
+      background:rgba(255,255,255,.05); color:#fff; font-weight:800; font-size:18px;
+      cursor:pointer; transition:all .2s; font-family:inherit;
+    }
+    .pc-btn.active { border-color: var(--c); background: var(--c); box-shadow: 0 0 16px var(--cs); }
+    .name-grid { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+    .name-wrap { position:relative; }
+    .name-dot {
+      position:absolute; left:10px; top:50%; transform:translateY(-50%);
+      width:10px; height:10px; border-radius:50%;
+      background:var(--c); box-shadow:0 0 8px var(--c); display:block;
+    }
+    .name-input {
+      width:100%; border-radius:10px; padding:10px 12px 10px 28px;
+      color:#fff; font-size:14px; font-family:inherit; outline:none;
+      background:var(--cl); border:1px solid var(--cb);
+    }
+    .name-input::placeholder { color: rgba(255,255,255,.35); }
+    .btn-start {
+      width:100%; padding:18px;
+      background:linear-gradient(135deg,#ff6b6b,#ff9f43,#ffe66d);
+      border:none; border-radius:14px; color:#1a0a00;
+      font-family:inherit; font-size:18px; font-weight:900;
+      letter-spacing:2px; text-transform:uppercase; cursor:pointer;
+      box-shadow:0 4px 24px rgba(255,107,107,.4);
+    }
+    /* Game */
+    .round-banner {
+      background: linear-gradient(135deg,rgba(168,85,247,.25),rgba(78,205,196,.25));
+      border:1px solid rgba(255,255,255,.15);
+      border-radius:14px; padding:14px 20px; margin-bottom:16px;
+      display:flex; justify-content:space-between; align-items:center;
+      backdrop-filter:blur(8px);
+    }
+    .round-label { color:rgba(255,255,255,.5); font-size:11px; text-transform:uppercase; letter-spacing:1px; }
+    .round-num { font-size:30px; font-weight:900; line-height:1; }
+    .round-num span { color:#ffe66d; }
+    .round-num small { font-size:14px; color:rgba(255,255,255,.4); margin-left:4px; }
+    .engine-num { font-size:30px; font-weight:900; color:#ff9f43; line-height:1; }
+    .dots { display:flex; gap:4px; flex-wrap:wrap; max-width:160px; justify-content:center; }
+    .dot { width:10px; height:10px; border-radius:50%; background:rgba(255,255,255,.12); }
+    .dot.done { background:#4ecdc4; }
+    .dot.current { background:#ffe66d; box-shadow:0 0 8px #ffe66d; }
+    .score-table-wrap {
+      background:rgba(255,255,255,.05); border:1px solid rgba(255,255,255,.1);
+      border-radius:14px; margin-bottom:16px; overflow:hidden; backdrop-filter:blur(8px);
+    }
+    .score-table-wrap .scroll { overflow-x:auto; }
+    table { width:100%; border-collapse:collapse; font-size:13px; }
+    thead tr { background:rgba(255,255,255,.06); }
+    th { padding:10px 8px; font-weight:700; font-size:11px; letter-spacing:1px; text-transform:uppercase; white-space:nowrap; }
+    th.rnd-col { text-align:left; color:rgba(255,255,255,.35); padding-left:12px; }
+    td { padding:7px 8px; text-align:center; color:rgba(255,255,255,.85); }
+    td.rnd-col { text-align:left; padding-left:12px; color:rgba(255,255,255,.3); font-size:11px; }
+    tr.total-row { border-top:2px solid rgba(255,255,255,.15); background:rgba(255,255,255,.06); }
+    tr.total-row td.rnd-col { color:#ffe66d; font-weight:800; font-size:11px; text-transform:uppercase; }
+    tr + tr { border-top:1px solid rgba(255,255,255,.06); }
+    .th-dot { display:inline-block; width:8px; height:8px; border-radius:50%; margin-right:4px; vertical-align:middle; }
+    .entry-card {
+      background:rgba(255,255,255,.05); border:1px solid rgba(255,255,255,.12);
+      border-radius:14px; padding:18px; margin-bottom:12px; backdrop-filter:blur(8px);
+    }
+    .entry-label { color:rgba(255,255,255,.55); font-size:12px; text-transform:uppercase; letter-spacing:1px; text-align:center; margin-bottom:14px; }
+    .score-grid { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:14px; }
+    .score-field label { display:block; font-size:12px; font-weight:700; margin-bottom:5px; }
+    .score-input {
+      width:100%; border-radius:10px; padding:10px 12px;
+      color:#fff; font-size:20px; font-weight:700;
+      font-family:inherit; outline:none; text-align:center;
+    }
+    .score-input::-webkit-inner-spin-button,
+    .score-input::-webkit-outer-spin-button { -webkit-appearance:none; }
+    .btn-submit {
+      width:100%; padding:15px;
+      background:linear-gradient(135deg,#4ecdc4,#54a0ff);
+      border:none; border-radius:12px; color:#fff;
+      font-family:inherit; font-size:16px; font-weight:800;
+      letter-spacing:2px; text-transform:uppercase; cursor:pointer;
+      box-shadow:0 4px 20px rgba(78,205,196,.35);
+    }
+    .btn-new {
+      width:100%; padding:10px; background:transparent;
+      border:1px solid rgba(255,255,255,.15); border-radius:10px;
+      color:rgba(255,255,255,.35); font-family:inherit; font-size:13px;
+      cursor:pointer; letter-spacing:1px;
+    }
+    /* Winner */
+    .winner-wrap { text-align:center; }
+    .winner-emoji { font-size:72px; margin-bottom:8px; }
+    .winner-card {
+      border-radius:20px; padding:20px; margin-bottom:20px;
+    }
+    .winner-card h2 { margin:0 0 6px; font-size:clamp(22px,6vw,36px); font-weight:900; }
+    .winner-card p { color:rgba(255,255,255,.6); font-size:16px; }
+    .standings {
+      background:rgba(255,255,255,.05); border:1px solid rgba(255,255,255,.1);
+      border-radius:14px; overflow:hidden; margin-bottom:20px;
+    }
+    .standings-header { padding:12px 16px; background:rgba(255,255,255,.06); font-size:12px; color:rgba(255,255,255,.4); text-transform:uppercase; letter-spacing:2px; }
+    .standing-row {
+      display:flex; justify-content:space-between; align-items:center;
+      padding:12px 16px; border-top:1px solid rgba(255,255,255,.06);
+    }
+    .standing-left { display:flex; align-items:center; gap:10px; }
+    .standing-medal { font-size:20px; }
+    .standing-dot { width:10px; height:10px; border-radius:50%; flex-shrink:0; }
+    .standing-score { font-size:20px; font-weight:900; }
+    .btn-again {
+      width:100%; padding:18px;
+      background:linear-gradient(135deg,#ff6b6b,#ff9f43,#ffe66d);
+      border:none; border-radius:14px; color:#1a0a00;
+      font-family:inherit; font-size:18px; font-weight:900;
+      letter-spacing:2px; text-transform:uppercase; cursor:pointer;
+      box-shadow:0 4px 24px rgba(255,107,107,.4);
+    }
+    .hidden { display:none; }
+    /* Easter egg */
+    #egg {
+      text-align: center;
+      padding: 10px 16px;
+      margin-bottom: 16px;
+      border-radius: 12px;
+      background: rgba(255,107,107,0.12);
+      border: 1px solid rgba(255,107,107,0.3);
+      color: rgba(255,200,200,0.85);
+      font-size: 13px;
+      font-style: italic;
+      letter-spacing: 0.5px;
+      animation: fadeInEgg 0.6s ease;
+    }
+    @keyframes fadeInEgg {
+      from { opacity:0; transform: translateY(-6px); }
+      to   { opacity:1; transform: translateY(0); }
+    }
+  </style>
+</head>
+<body>
+<div class="blob-wrap">
+  <div class="blob b1"></div>
+  <div class="blob b2"></div>
+  <div class="blob b3"></div>
+  <div class="blob b4"></div>
+</div>
+<div id="app">
+  <header>
+    <div class="icon">🚂🁣</div>
+    <h1>Mexican Train</h1>
+    <p>🁣 Scores by Pat 🁣</p>
+  </header>
+  <div class="container" id="screen-setup">
+    <div class="card">
+      <p class="card-label">How many players?</p>
+      <div class="player-count-btns" id="pc-btns"></div>
+    </div>
+    <div class="card">
+      <p class="card-label">Player Names</p>
+      <div class="name-grid" id="name-grid"></div>
+    </div>
+    <button class="btn-start" onclick="startGame()">🚂 Let's Play!</button>
+  </div>
+
+  <div class="container hidden" id="screen-game">
+    <div class="round-banner">
+      <div>
+        <div class="round-label">Round</div>
+        <div class="round-num"><span id="round-num">1</span><small id="round-of">/ 13</small></div>
+      </div>
+      <div class="dots" id="progress-dots"></div>
+      <div style="text-align:right">
+        <div class="round-label">Engine</div>
+        <div class="engine-num" id="engine-num">D-12</div>
+      </div>
+    </div>
+    <div id="egg" class="hidden"></div>
+    <div class="score-table-wrap hidden" id="table-wrap">
+      <div class="scroll">
+        <table id="score-table"></table>
+      </div>
+    </div>
+    <div class="entry-card">
+      <p class="entry-label" id="entry-label">✏️ Enter Round 1 Scores</p>
+      <div class="score-grid" id="score-grid"></div>
+      <button class="btn-submit" onclick="submitRound()">✅ Submit Round</button>
+    </div>
+    <button class="btn-new" onclick="resetGame()">🔄 New Game</button>
+  </div>
+
+  <div class="container hidden" id="screen-winner">
+    <div class="winner-wrap">
+      <div class="winner-emoji">🎉</div>
+      <div class="winner-card" id="winner-card">
+        <h2 id="winner-name"></h2>
+        <p id="winner-score"></p>
+      </div>
+      <div class="standings">
+        <div class="standings-header">Final Standings</div>
+        <div id="standings-list"></div>
+      </div>
+      <button class="btn-again" onclick="resetGame()">🚂 Play Again!</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const ENGINES = [12,11,10,9,8,7,6,5,4,3,2,1,0];
+const COLORS = [
+  {bg:"#ff6b6b",light:"rgba(255,107,107,0.15)",border:"#ff6b6b55"},
+  {bg:"#4ecdc4",light:"rgba(78,205,196,0.15)",border:"#4ecdc455"},
+  {bg:"#ffe66d",light:"rgba(255,230,109,0.15)",border:"#ffe66d55"},
+  {bg:"#a855f7",light:"rgba(168,85,247,0.15)",border:"#a855f755"},
+  {bg:"#ff9f43",light:"rgba(255,159,67,0.15)",border:"#ff9f4355"},
+  {bg:"#48dbfb",light:"rgba(72,219,251,0.15)",border:"#48dbfb55"},
+  {bg:"#ff9ff3",light:"rgba(255,159,243,0.15)",border:"#ff9ff355"},
+  {bg:"#54a0ff",light:"rgba(84,160,255,0.15)",border:"#54a0ff55"},
+];
+const EMOJIS = ["🔴","🟦","🟡","🟣","🟠","🔵","🩷","💙"];
+
+let playerCount = 4;
+let names = [];
+let scores = [];
+let currentRound = 0;
+
+function show(id) {
+  ["screen-setup","screen-game","screen-winner"].forEach(s => {
+    document.getElementById(s).classList.toggle("hidden", s !== id);
+  });
+}
+
+function renderSetup() {
+  // player count buttons
+  const pcDiv = document.getElementById("pc-btns");
+  pcDiv.innerHTML = "";
+  [3,4,5,6,7,8].forEach(n => {
+    const c = COLORS[n-3];
+    const btn = document.createElement("button");
+    btn.className = "pc-btn" + (n === playerCount ? " active" : "");
+    btn.style.setProperty("--c", c.bg);
+    btn.style.setProperty("--cs", c.bg + "88");
+    btn.textContent = n;
+    btn.onclick = () => { playerCount = n; renderSetup(); };
+    pcDiv.appendChild(btn);
+  });
+  // name inputs
+  const grid = document.getElementById("name-grid");
+  const existing = [...grid.querySelectorAll("input")].map(i => i.value);
+  grid.innerHTML = "";
+  for (let i = 0; i < playerCount; i++) {
+    const c = COLORS[i];
+    const wrap = document.createElement("div");
+    wrap.className = "name-wrap";
+    wrap.style.setProperty("--c", c.bg);
+    const dot = document.createElement("span");
+    dot.className = "name-dot";
+    const inp = document.createElement("input");
+    inp.className = "name-input";
+    inp.style.setProperty("--cl", c.light);
+    inp.style.setProperty("--cb", c.border);
+    inp.placeholder = "Player " + (i+1);
+    inp.value = existing[i] || "";
+    wrap.appendChild(dot);
+    wrap.appendChild(inp);
+    grid.appendChild(wrap);
+  }
+}
+
+function startGame() {
+  const inputs = document.querySelectorAll(".name-input");
+  names = [...inputs].map((inp, i) => inp.value.trim() || "Player " + (i+1));
+  scores = [];
+  currentRound = 0;
+  renderGame();
+  show("screen-game");
+}
+
+function renderGame() {
+  document.getElementById("round-num").textContent = currentRound + 1;
+  document.getElementById("round-of").textContent = "/ " + ENGINES.length;
+  document.getElementById("engine-num").textContent = "D-" + ENGINES[currentRound];
+  document.getElementById("entry-label").textContent = "✏️ Enter Round " + (currentRound+1) + " Scores";
+
+  // dots
+  const dotsDiv = document.getElementById("progress-dots");
+  dotsDiv.innerHTML = "";
+  ENGINES.forEach((_, r) => {
+    const d = document.createElement("div");
+    d.className = "dot" + (r < currentRound ? " done" : r === currentRound ? " current" : "");
+    dotsDiv.appendChild(d);
+  });
+
+  // score entry inputs
+  const sg = document.getElementById("score-grid");
+  sg.innerHTML = "";
+  names.forEach((name, i) => {
+    const c = COLORS[i];
+    const div = document.createElement("div");
+    div.className = "score-field";
+    const lbl = document.createElement("label");
+    lbl.style.color = c.bg;
+    lbl.style.textShadow = "0 0 8px " + c.bg + "66";
+    lbl.textContent = EMOJIS[i] + " " + name;
+    const inp = document.createElement("input");
+    inp.type = "number";
+    inp.min = "0";
+    inp.placeholder = "0";
+    inp.className = "score-input";
+    inp.id = "si-" + i;
+    inp.style.background = c.light;
+    inp.style.border = "2px solid " + c.bg + "66";
+    inp.addEventListener("keydown", e => { if (e.key === "Enter") submitRound(); });
+    div.appendChild(lbl);
+    div.appendChild(inp);
+    sg.appendChild(div);
+  });
+
+  renderTable();
+}
+
+function getTotals() {
+  return names.map((_, i) => scores.reduce((s, r) => s + r[i], 0));
+}
+
+function renderTable() {
+  const wrap = document.getElementById("table-wrap");
+  if (scores.length === 0) { wrap.classList.add("hidden"); return; }
+  wrap.classList.remove("hidden");
+
+  const totals = getTotals();
+  const leadIdx = totals.indexOf(Math.min(...totals));
+
+  const table = document.getElementById("score-table");
+  let html = "<thead><tr><th class='rnd-col'>Rnd</th>";
+  names.forEach((n, i) => {
+    const c = COLORS[i];
+    html += `<th style="color:${c.bg}">
+      <span class="th-dot" style="background:${c.bg};box-shadow:0 0 6px ${c.bg}"></span>
+      ${n}${i === leadIdx ? " 🏆" : ""}
+    </th>`;
+  });
+  html += "</tr></thead><tbody>";
+
+  scores.forEach((row, r) => {
+    html += `<tr><td class="rnd-col">R${r+1}</td>`;
+    row.forEach(v => { html += `<td>${v}</td>`; });
+    html += "</tr>";
+  });
+
+  html += "<tr class='total-row'><td class='rnd-col'>Total</td>";
+  totals.forEach((t, i) => {
+    const c = COLORS[i];
+    const style = i === leadIdx
+      ? `color:${c.bg};text-shadow:0 0 10px ${c.bg};font-weight:900;font-size:16px`
+      : `color:rgba(255,255,255,.9);font-weight:900;font-size:16px`;
+    html += `<td style="${style}">${t}</td>`;
+  });
+  html += "</tr></tbody>";
+  table.innerHTML = html;
+}
+
+function maybeShowEgg(totals) {
+  const egg = document.getElementById("egg");
+  if (Math.random() > 0.30) { egg.classList.add("hidden"); return; }
+  const maxScore = Math.max(...totals);
+  const loserIdx = totals.indexOf(maxScore);
+  const loserName = names[loserIdx];
+  egg.textContent = `"Couldn't have happened to a better person." — ${loserName} (${maxScore} pts)`;
+  egg.classList.remove("hidden");
+  // re-trigger animation
+  egg.style.animation = "none";
+  egg.offsetHeight; // reflow
+  egg.style.animation = "";
+}
+
+function submitRound() {
+  const vals = names.map((_, i) => {
+    const v = parseInt(document.getElementById("si-" + i)?.value) || 0;
+    return v;
+  });
+  scores.push(vals);
+  const totals = names.map((_, i) => scores.reduce((s, r) => s + r[i], 0));
+
+  if (currentRound + 1 >= ENGINES.length) {
+    const minScore = Math.min(...totals);
+    const winIdx = totals.indexOf(minScore);
+    showWinner(winIdx, totals);
+  } else {
+    currentRound++;
+    maybeShowEgg(totals);
+    renderGame();
+  }
+}
+
+function showWinner(winIdx, totals) {
+  const c = COLORS[winIdx];
+  const card = document.getElementById("winner-card");
+  card.style.background = `linear-gradient(135deg,${c.bg}33,${c.bg}11)`;
+  card.style.border = `2px solid ${c.bg}`;
+  card.style.boxShadow = `0 0 40px ${c.bg}44`;
+  document.getElementById("winner-name").style.color = c.bg;
+  document.getElementById("winner-name").style.textShadow = `0 0 20px ${c.bg}`;
+  document.getElementById("winner-name").textContent = "🏆 " + names[winIdx] + " Wins!";
+  document.getElementById("winner-score").innerHTML = `Final score: <strong style="color:#ffe66d">${totals[winIdx]}</strong> points`;
+
+  const medals = ["🥇","🥈","🥉"];
+  const sorted = totals.map((t, i) => ({name: names[i], score: t, idx: i})).sort((a,b) => a.score - b.score);
+  const list = document.getElementById("standings-list");
+  list.innerHTML = "";
+  sorted.forEach((p, rank) => {
+    const pc = COLORS[p.idx];
+    const row = document.createElement("div");
+    row.className = "standing-row";
+    row.style.background = rank === 0 ? pc.bg + "18" : "transparent";
+    row.innerHTML = `
+      <div class="standing-left">
+        <span class="standing-medal">${medals[rank] || (rank+1) + "."}</span>
+        <span class="standing-dot" style="background:${pc.bg};box-shadow:0 0 8px ${pc.bg}"></span>
+        <span style="color:${rank===0?pc.bg:'rgba(255,255,255,.85)'};font-weight:${rank===0?800:400}">${p.name}</span>
+      </div>
+      <span class="standing-score" style="color:${rank===0?pc.bg:'rgba(255,255,255,.7)'};text-shadow:${rank===0?'0 0 10px '+pc.bg:'none'}">${p.score}</span>
+    `;
+    list.appendChild(row);
+  });
+
+  show("screen-winner");
+}
+
+function resetGame() {
+  scores = [];
+  currentRound = 0;
+  names = [];
+  document.getElementById("egg").classList.add("hidden");
+  renderSetup();
+  show("screen-setup");
+}
+
+// Init
+renderSetup();
+show("screen-setup");
+</script>
+</body>
+</html>
