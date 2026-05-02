@@ -143,6 +143,12 @@
       color:rgba(255,255,255,.35); font-family:inherit; font-size:13px;
       cursor:pointer; letter-spacing:1px;
     }
+    .btn-undo {
+      width:100%; padding:10px; background:transparent;
+      border:1px solid rgba(255,159,67,0.4); border-radius:10px;
+      color:rgba(255,159,67,0.7); font-family:inherit; font-size:13px;
+      cursor:pointer; letter-spacing:1px; margin-bottom:8px;
+    }
     /* Winner */
     .winner-wrap { text-align:center; }
     .winner-emoji { font-size:72px; margin-bottom:8px; }
@@ -241,6 +247,7 @@
       <div class="score-grid" id="score-grid"></div>
       <button class="btn-submit" onclick="submitRound()">✅ Submit Round</button>
     </div>
+    <button class="btn-undo hidden" id="btn-undo" onclick="undoRound()">↩️ Undo Last Round</button>
     <button class="btn-new" onclick="resetGame()">🔄 New Game</button>
   </div>
 
@@ -331,11 +338,24 @@ function startGame() {
   show("screen-game");
 }
 
+function undoRound() {
+  if (scores.length === 0) return;
+  scores.pop();
+  currentRound--;
+  document.getElementById("egg").classList.add("hidden");
+  renderGame();
+}
+
 function renderGame() {
   document.getElementById("round-num").textContent = currentRound + 1;
   document.getElementById("round-of").textContent = "/ " + ENGINES.length;
   document.getElementById("engine-num").textContent = "D-" + ENGINES[currentRound];
   document.getElementById("entry-label").textContent = "✏️ Enter Round " + (currentRound+1) + " Scores";
+
+  // show/hide undo button
+  const undoBtn = document.getElementById("btn-undo");
+  if (scores.length > 0) undoBtn.classList.remove("hidden");
+  else undoBtn.classList.add("hidden");
 
   // dots
   const dotsDiv = document.getElementById("progress-dots");
